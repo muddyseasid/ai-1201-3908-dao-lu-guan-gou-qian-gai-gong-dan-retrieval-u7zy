@@ -8,7 +8,7 @@
 | 模块 | 操作 | 入口 | 核心文件 | 测试 |
 | --- | --- | --- | --- | --- |
 | M1 permit_generations | 增量登记、发布、回滚并记录当前激活代际 | `POST /releases` | `src/gridmark/permit_generations/contracts.py` `src/gridmark/permit_generations/generations.py` `src/gridmark/permit_generations/service.py` | `tests/test_permit_generations.py` |
-| M2 manhole_postings | 按变更键更新倒排项，打分使用可见集合内 BM25 统计量 | `POST /find-duct` | `src/gridmark/manhole_postings/contracts.py` `src/gridmark/manhole_postings/postings.py` `src/gridmark/manhole_postings/service.py` | `tests/test_manhole_postings.py` |
+| M2 manhole_postings | 按变更键更新倒排项，打分使用可见集合内 BM25 统计量、嵌入式别名展开、极小集先验收缩与分字段长度归一 | `POST /find-duct` | `src/gridmark/manhole_postings/contracts.py` `src/gridmark/manhole_postings/postings.py` `src/gridmark/manhole_postings/service.py` | `tests/test_manhole_postings.py` |
 | M3 crew_load | 每个来源仅取最新有效观测，由中位数和 MAD 统计预计负载 | `POST /find-duct` | `src/gridmark/crew_load/contracts.py` `src/gridmark/crew_load/load_estimator.py` `src/gridmark/crew_load/service.py` | `tests/test_crew_load.py` |
 | M4 work_clearance | 匹配现场或公开发放许可的版本与角色，并计算最迟可领时间 | `POST /find-duct` | `src/gridmark/work_clearance/contracts.py` `src/gridmark/work_clearance/clearance.py` `src/gridmark/work_clearance/service.py` | `tests/test_work_clearance.py` |
 | M5 shift_queue | 按组权重使用最大余数法分配位置，可在类别稀缺时回收容量 | `POST /find-duct` | `src/gridmark/shift_queue/contracts.py` `src/gridmark/shift_queue/quota.py` `src/gridmark/shift_queue/service.py` | `tests/test_shift_queue.py` |
@@ -26,5 +26,9 @@
 | TRAP-43 | 空查询无候选也有确定结果 | `src/gridmark/manhole_postings/service.py` | `tests/test_manhole_postings.py::TestRetrieval::test_empty_request_distinct_from_dirty_row` |
 | TRAP-53 | 加入其他候选不改变已存在候选的信号 | `src/gridmark/crew_load/service.py` | `tests/test_crew_load.py::TestSignal::test_candidate_invariance_in_mixed_batch` `tests/test_manhole_postings.py::TestRetrieval::test_delta_matches_full_snapshot` |
 | TRAP-54 | 修改字典后下游不复用上一份索引 | `src/gridmark/manhole_postings/service.py` | `tests/test_manhole_postings.py::TestRetrieval::test_upstream_dictionary_replacement` |
+| TRAP-55 | 复合查询里嵌入的老井别名不展开，且弱命中须被过半数词门槛拒绝 | `src/gridmark/manhole_postings/postings.py` | `tests/test_manhole_postings.py::TestEmbeddedAliasExpansion` |
+| TRAP-56 | 极小可见集上 IDF 塌缩为零，仅剩工单稀缺分跌破展示底线 | `src/gridmark/manhole_postings/postings.py` | `tests/test_manhole_postings.py::TestTinyVisibleSetSmoothing` |
+| TRAP-57 | 平滑借道全局词频会读取不可见工单，破坏可见集隔离与可复现性 | `src/gridmark/manhole_postings/postings.py` | `tests/test_manhole_postings.py::TestTinyVisibleSetSmoothing::test_hidden_rows_never_enter_visible_statistics` |
+| TRAP-58 | 长正文经整体长度归一反压短标题的字段权重 | `src/gridmark/manhole_postings/postings.py` | `tests/test_manhole_postings.py::TestFieldWeights` |
 
 发布安装同一个版本的索引、信号、限制与排序策略。服务以一次读取获得内容和实时限制，每张回执记录使用的版本与激活代际。
